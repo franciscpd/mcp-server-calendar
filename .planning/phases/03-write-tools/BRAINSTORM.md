@@ -14,7 +14,7 @@ Implement 3 write tools for Google Calendar: create-event, update-event, delete-
 
 | File | Responsibility |
 |------|----------------|
-| `src/utils/validation.ts` | `validateEmail()`, `validateTimeRange()`, `validateNotEmpty()` |
+| `src/utils/validation.ts` | `validateEmail()`, `validateTimeRange()`, `validateDateTypeMatch()`, `validateNotEmpty()` |
 | `src/utils/validation.test.ts` | Validation unit tests |
 | `src/tools/create-event.ts` | `calendar_create_event` — create timed and all-day events |
 | `src/tools/create-event.test.ts` | Create event tests |
@@ -43,27 +43,29 @@ Implement 3 write tools for Google Calendar: create-event, update-event, delete-
 | `calendar_id` | string | `'primary'` | No | Calendar to create event in |
 | `summary` | string | — | Yes | Event title (non-empty) |
 | `start` | string | — | Yes | ISO 8601: `"2026-03-25"` (all-day) or `"2026-03-25T14:00:00-03:00"` (timed) |
-| `end` | string | — | No | ISO 8601 end time. For all-day: auto-calculated as start+1 day if omitted |
+| `end` | string | — | No | ISO 8601 end time. Required for timed events. For all-day: auto-calculated as start+1 day if omitted |
 | `description` | string | — | No | Event description |
 | `location` | string | — | No | Event location |
 | `attendees` | string[] | — | No | Email addresses: `["alice@co.com", "bob@co.com"]` |
 | `recurrence` | string[] | — | No | RRULE strings: `["RRULE:FREQ=WEEKLY;COUNT=10"]` |
 | `timezone` | string | — | No | IANA timezone: `"America/Sao_Paulo"` |
-| `reminders` | object[] | — | No | Override reminders: `[{method: "popup", minutes: 10}]` |
+| `reminders` | object[] | — | No | Override reminders: `[{method: "popup", minutes: 10}]`. Zod: `z.array(z.object({ method: z.enum(['email', 'popup']), minutes: z.number().int().min(0).max(40320) }))` |
 | `visibility` | string | — | No | `"default"`, `"public"`, `"private"`, `"confidential"` |
 | `color_id` | string | — | No | Google Calendar color ID |
 | `send_notifications` | boolean | `true` | No | Send invitation emails to attendees |
 
 **Handler flow:**
 1. Validate: `validateNotEmpty(summary)`, `validateDateInput(start)`, `validateDateInput(end)` if provided
-2. If both timed: `validateTimeRange(start, end)`
-3. For each attendee: `validateEmail(email)`
-4. If all-day and no `end`: `end = calculateAllDayEnd(start)`
-5. Build start/end with `buildEventDateTime()`
-6. Map attendees: `string[]` → `[{email: "..."}]`
-7. Build requestBody with all provided fields
-8. `calendar.events.insert({ calendarId, sendUpdates: send_notifications ? 'all' : 'none', requestBody })`
-9. Return `formatEventDetail(response.data)`
+2. If timed event and no `end` provided: throw validation error "End time is required for timed events. Provide an end time or use date-only format for all-day events."
+3. If start and end have mismatched types (one all-day, one timed): throw validation error "Start and end must both be dates or both be date-times."
+4. If both timed: `validateTimeRange(start, end)` (parses to Date objects for timezone-aware comparison)
+5. For each attendee: `validateEmail(email)`
+6. If all-day and no `end`: `end = calculateAllDayEnd(start)`
+7. Build start/end with `buildEventDateTime()`. If `timezone` provided, include `timeZone` in the start/end objects.
+8. Map attendees: `string[]` → `[{email: "..."}]`
+9. Build requestBody with all provided fields
+10. `calendar.events.insert({ calendarId, sendUpdates: send_notifications ? 'all' : 'none', requestBody })`
+11. Return `formatEventDetail(response.data)`
 
 **Response shape:** `FormattedEventDetail` (full event with attendees, reminders, hangoutLink, etc.)
 
@@ -113,10 +115,11 @@ Implement 3 write tools for Google Calendar: create-event, update-event, delete-
 | `send_notifications` | boolean | `true` | No | Send cancellation emails |
 
 **Handler flow:**
-1. Pre-fetch: `calendar.events.get({ calendarId, eventId })` to get event summary
-2. If get fails (404): return friendly error "Event not found"
+1. Pre-fetch inside `safeToolHandler`: try `calendar.events.get({ calendarId, eventId })` to get event summary
+2. If get throws (catch inside handler): check if 404 → return `toolError("Event not found: eventId='...' in calendar '...'")`; otherwise re-throw for `safeToolHandler`
 3. `calendar.events.delete({ calendarId, eventId, sendUpdates })`
-4. Return `{ deleted: true, event_id, summary }`
+4. If delete fails (e.g., 403): `safeToolHandler` catches and returns error via `categorizeError`
+5. Return `{ deleted: true, event_id, summary }`
 
 **Response shape:**
 ```typescript
@@ -133,8 +136,13 @@ validateEmail(email: string): void
   → throws "Invalid email address: 'bad-input'"
 
 // Validates start is before end (timed events only, not all-day)
+// Must parse to Date objects for timezone-aware comparison (not string comparison)
 validateTimeRange(start: string, end: string): void
   → throws "Event start must be before end: start='...' end='...'"
+
+// Validates start and end are both all-day or both timed (no mixing)
+validateDateTypeMatch(start: string, end: string): void
+  → throws "Start and end must both be dates or both be date-times."
 
 // Validates string is not empty or whitespace-only
 validateNotEmpty(value: string, field: string): void
@@ -161,6 +169,7 @@ All validation functions throw Error on failure. `safeToolHandler` catches these
 - Detection: `isAllDay(start)` — string without 'T' = all-day
 - End date: if all-day and no `end` provided, auto-calculate via `calculateAllDayEnd(start)` (start + 1 day, exclusive-end encoding)
 - Uses `buildEventDateTime()` which returns `{ date: "..." }` for all-day, `{ dateTime: "..." }` for timed
+- **Timezone mapping:** When `timezone` is provided, set `start.timeZone` and `end.timeZone` on the Google API requestBody. For all-day events timezone is ignored by Google.
 
 ## Testing Strategy
 
@@ -171,15 +180,23 @@ Each tool gets co-located tests. Mock `googleapis`, use `createMockServer()` fro
 - `validateTimeRange`: accepts start < end, rejects start >= end
 - `validateNotEmpty`: accepts non-empty, rejects empty/whitespace
 
+### `validation.test.ts` (additional)
+- `validateDateTypeMatch`: accepts matching types, rejects mixed (all-day start + timed end)
+- `validateTimeRange`: uses Date parsing, not string comparison (test with different timezone offsets)
+
 ### `create-event.test.ts`
 - Registers the tool correctly
 - Creates timed event with all fields → verifies `events.insert` params
 - Creates all-day event without end → verifies end auto-calculated
+- Creates all-day event with only required fields (summary + start) → verifies minimal payload
 - Maps attendees `string[]` → `[{email}]`
 - Rejects invalid email before API call
 - Rejects empty summary before API call
+- Rejects timed event without end → validation error
+- Rejects mixed date types (all-day start + timed end) → validation error
 - Returns `formatEventDetail` of created event
 - `send_notifications: false` → `sendUpdates: 'none'`
+- Includes `timeZone` in start/end when `timezone` param provided
 
 ### `update-event.test.ts`
 - Uses `events.patch` (not `events.update`)
@@ -191,7 +208,8 @@ Each tool gets co-located tests. Mock `googleapis`, use `createMockServer()` fro
 - Pre-fetches via `events.get` before deleting
 - Returns `{ deleted: true, event_id, summary }`
 - `send_notifications: true` → `sendUpdates: 'all'`
-- Event not found (404 on get) → friendly error, no delete attempt
+- Event not found (404 on get) → friendly error with event_id, no delete attempt
+- Get succeeds but delete fails (403) → error properly returned via categorizeError
 
 ## register.ts Changes
 
