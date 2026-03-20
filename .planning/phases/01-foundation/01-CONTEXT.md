@@ -29,7 +29,7 @@ Auth, infrastructure, and shared utilities that every tool depends on. The serve
 - On shutdown (SIGINT/SIGTERM), print to stderr: "Calendar MCP Server shutting down"
 
 ### Logger
-- Format: `[calendar-mcp] [LEVEL] message` — simple prefix, no timestamps, no JSON
+- Format: `[calendar-mcp] 2026-03-19T18:30:00Z LEVEL message` — with ISO timestamps, aligned with Gmail server
 - Levels: error, warn, info, debug
 - Default LOG_LEVEL: `info` (shows startup, shutdown, and errors)
 - Configurable via LOG_LEVEL env var
