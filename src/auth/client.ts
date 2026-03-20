@@ -42,9 +42,9 @@ export async function validateCredentials(
   calendar: calendar_v3.Calendar,
 ): Promise<string> {
   try {
-    const response = await calendar.calendarList.list({ maxResults: 1 });
+    const response = await calendar.calendarList.list({ maxResults: 10 });
     const primary = response.data.items?.find((c) => c.primary);
-    const email = primary?.summary ?? primary?.id ?? 'unknown';
+    const email = primary?.id ?? response.data.items?.[0]?.id ?? 'unknown';
     logger.info(`Authenticated as ${email}`);
     return email;
   } catch {

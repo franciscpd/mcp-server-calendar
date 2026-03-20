@@ -74,7 +74,7 @@ describe('validateCredentials', () => {
     const { _mockCalendarList } = await import('googleapis') as any;
     _mockCalendarList.list.mockResolvedValueOnce({
       data: {
-        items: [{ id: 'primary', summary: 'user@gmail.com', primary: true }],
+        items: [{ id: 'user@gmail.com', summary: 'My Calendar', primary: true }],
       },
     });
 
