@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatEvent, formatEventDetail, formatCalendar, formatFreeBusy } from './format.js';
+import { formatEvent, formatEventDetail, formatCalendar, formatFreeBusy, buildPagination } from './format.js';
 import type { calendar_v3 } from 'googleapis';
 
 const mockEvent: calendar_v3.Schema$Event = {
@@ -75,6 +75,57 @@ describe('formatCalendar', () => {
     expect(formatCalendar(cal)).toEqual({
       id: 'cal1', summary: 'Work', primary: true,
       timeZone: 'America/Sao_Paulo', backgroundColor: '#4285f4',
+      accessRole: null,
+    });
+  });
+
+  it('includes accessRole', () => {
+    const cal: calendar_v3.Schema$CalendarListEntry = {
+      id: 'cal1', summary: 'Work', primary: true,
+      timeZone: 'America/Sao_Paulo', backgroundColor: '#4285f4',
+      accessRole: 'owner',
+    };
+    expect(formatCalendar(cal)).toEqual({
+      id: 'cal1', summary: 'Work', primary: true,
+      timeZone: 'America/Sao_Paulo', backgroundColor: '#4285f4',
+      accessRole: 'owner',
+    });
+  });
+
+  it('defaults accessRole to null when missing', () => {
+    const cal: calendar_v3.Schema$CalendarListEntry = {
+      id: 'cal2', summary: 'Shared',
+    };
+    expect(formatCalendar(cal).accessRole).toBeNull();
+  });
+});
+
+describe('buildPagination', () => {
+  it('returns token and has_more when nextPageToken exists', () => {
+    expect(buildPagination('abc123')).toEqual({
+      next_page_token: 'abc123',
+      has_more: true,
+    });
+  });
+
+  it('returns null token and false has_more when no token', () => {
+    expect(buildPagination(null)).toEqual({
+      next_page_token: null,
+      has_more: false,
+    });
+  });
+
+  it('handles undefined', () => {
+    expect(buildPagination(undefined)).toEqual({
+      next_page_token: null,
+      has_more: false,
+    });
+  });
+
+  it('handles no argument', () => {
+    expect(buildPagination()).toEqual({
+      next_page_token: null,
+      has_more: false,
     });
   });
 });

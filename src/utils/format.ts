@@ -17,6 +17,7 @@ export interface FormattedEventDetail extends Omit<FormattedEvent, 'description'
 export interface FormattedCalendar {
   id: string | null; summary: string | null; primary: boolean;
   timeZone: string | null; backgroundColor: string | null;
+  accessRole: string | null;
 }
 
 export interface FormattedFreeBusy {
@@ -61,6 +62,17 @@ export function formatCalendar(cal: calendar_v3.Schema$CalendarListEntry): Forma
   return {
     id: cal.id ?? null, summary: cal.summary ?? null, primary: cal.primary ?? false,
     timeZone: cal.timeZone ?? null, backgroundColor: cal.backgroundColor ?? null,
+    accessRole: cal.accessRole ?? null,
+  };
+}
+
+export function buildPagination(nextPageToken?: string | null): {
+  next_page_token: string | null;
+  has_more: boolean;
+} {
+  return {
+    next_page_token: nextPageToken ?? null,
+    has_more: !!nextPageToken,
   };
 }
 
