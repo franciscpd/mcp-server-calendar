@@ -115,9 +115,9 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 ```
+
+Note: No `NODE_AUTH_TOKEN` needed — OIDC provenance via `id-token: write` handles authentication automatically (matching Gmail server pattern exactly).
 
 ## Version Bump
 
