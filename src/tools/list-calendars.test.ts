@@ -1,30 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { google } from 'googleapis';
 import { registerListCalendars } from './list-calendars.js';
+import { createMockServer } from './test-helpers.js';
 
 const mockCalendarList = { list: vi.fn() };
 vi.mock('googleapis', () => ({
   google: { calendar: vi.fn(() => ({ calendarList: mockCalendarList })) },
 }));
-
-type ToolHandler = () => Promise<unknown>;
-
-function createMockServer() {
-  const handlers = new Map<string, ToolHandler>();
-  return {
-    tool(name: string, _description: string, _schema: unknown, handler: ToolHandler) {
-      handlers.set(name, handler);
-    },
-    call(name: string) {
-      const handler = handlers.get(name);
-      if (!handler) throw new Error(`Tool "${name}" not registered`);
-      return handler();
-    },
-    has(name: string) {
-      return handlers.has(name);
-    },
-  };
-}
 
 describe('registerListCalendars', () => {
   const calendar = google.calendar({ version: 'v3', auth: {} as any });
