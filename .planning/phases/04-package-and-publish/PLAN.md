@@ -106,6 +106,8 @@ If your OAuth consent screen is in **Testing** mode, refresh tokens expire after
 
 For personal use, **Option A** is recommended — publish the app so tokens don't expire.
 
+See [Google's OAuth consent screen documentation](https://support.google.com/cloud/answer/10311615) for details.
+
 ## Configuration
 
 ### Claude Desktop
@@ -342,7 +344,7 @@ All 4 tasks are independent — no dependencies between them.
 
 | Criteria | Verified In |
 |----------|-------------|
-| `npx -y @franciscpd/calendar-mcp-server` starts without global install (PACK-01) | package.json bin entry (existing) + README Quick Start |
-| Test suite passes with >90% coverage (PACK-02) | Existing 94% coverage, verified in Task 2 step 2 |
-| README contains OAuth2 setup, consent screen warning, config for Claude Desktop + Cursor (PACK-03) | Task 1 README content |
-| Package published to npm with correct bin entry and MIT license (PACK-04) | Task 4 publish workflow + existing package.json |
+| Published to npm as `@franciscpd/calendar-mcp-server` with bin entry (PACK-01) | Task 4 publish workflow + existing package.json bin entry |
+| Works via `npx -y @franciscpd/calendar-mcp-server` without global install (PACK-02) | package.json bin entry (existing) + README Quick Start |
+| Test suite passes with >90% coverage (PACK-03) | Existing 94% coverage, verified in Task 2 step 2 |
+| README contains OAuth2 setup, consent screen warning, config for Claude Desktop + Cursor (PACK-04) | Task 1 README content |
