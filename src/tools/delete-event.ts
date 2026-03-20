@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { calendar_v3 } from 'googleapis';
-import { safeToolHandler, toolError } from '../utils/errors.js';
-
-interface GaxiosErrorLike {
-  response?: { status?: number };
-}
+import { safeToolHandler, toolError, type GaxiosErrorLike } from '../utils/errors.js';
 
 export function registerDeleteEvent(
   server: McpServer,
@@ -29,7 +25,7 @@ export function registerDeleteEvent(
         try {
           const event = await calendar.events.get({
             calendarId,
-            eventId: params.event_id as string,
+            eventId: params.event_id,
           });
           summary = event.data.summary ?? '(no title)';
         } catch (error) {
@@ -37,13 +33,13 @@ export function registerDeleteEvent(
           if (gaxios.response?.status === 404) {
             return toolError(`Event not found: eventId='${params.event_id}' in calendar '${calendarId}'`);
           }
-          throw error; // Re-throw for safeToolHandler to handle
+          throw error;
         }
 
         // If delete throws (e.g., 404 race condition or 403), safeToolHandler catches via categorizeError.
         await calendar.events.delete({
           calendarId,
-          eventId: params.event_id as string,
+          eventId: params.event_id,
           sendUpdates: sendNotifications ? 'all' : 'none',
         });
 

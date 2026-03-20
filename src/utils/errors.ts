@@ -24,7 +24,7 @@ function sanitizeMessage(message: string): string {
   return sanitized;
 }
 
-interface GaxiosErrorLike {
+export interface GaxiosErrorLike {
   response?: {
     status?: number;
     data?: { error?: { message?: string } };
