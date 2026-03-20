@@ -34,8 +34,8 @@ All five read operations: list-calendars, list-events, get-event, search-events,
 
 ### Pagination
 - Expose pagination consistent with Gmail server pattern
-- Accept `pageToken` as optional input parameter on list-events and search-events
-- Return `nextPageToken` and `hasMore` in response alongside the data
+- Accept `page_token` as optional input parameter on list-events and search-events (snake_case, consistent with Gmail)
+- Return `next_page_token` and `has_more` in response alongside the data (snake_case)
 - list-calendars and get-freebusy do not need pagination (bounded results)
 
 ### Recurring Events
@@ -104,7 +104,7 @@ All five read operations: list-calendars, list-events, get-event, search-events,
 <specifics>
 ## Specific Ideas
 
-- Pagination pattern must match Gmail server: `pageToken` input, `nextPageToken` + `hasMore` in response
+- Pagination pattern must match Gmail server: `page_token` input, `next_page_token` + `has_more` in response (snake_case)
 - formatCalendar needs `accessRole` field added (not in current implementation)
 - Need a `buildPagination` helper in format.ts (mirroring Gmail's pattern)
 
