@@ -5,6 +5,8 @@ import { registerListEvents } from './list-events.js';
 import { registerGetEvent } from './get-event.js';
 import { registerSearchEvents } from './search-events.js';
 import { registerGetFreebusy } from './get-freebusy.js';
+import { registerCreateEvent } from './create-event.js';
+import { registerUpdateEvent } from './update-event.js';
 import { registerDeleteEvent } from './delete-event.js';
 
 export function registerTools(
@@ -16,5 +18,7 @@ export function registerTools(
   registerGetEvent(server, calendar);
   registerSearchEvents(server, calendar);
   registerGetFreebusy(server, calendar);
+  registerCreateEvent(server, calendar);
+  registerUpdateEvent(server, calendar);
   registerDeleteEvent(server, calendar);
 }
